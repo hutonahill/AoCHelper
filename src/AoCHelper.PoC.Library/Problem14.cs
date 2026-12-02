@@ -17,10 +17,14 @@ internal class Problem14 : BaseLibraryProblem
         Thread.Sleep(1500);
         return new("Solution Library 4.1");
     }
-
+    
+    public override string? Answer_1 => null;
+    
     public override ValueTask<string> Solve_2()
     {
         Thread.Sleep(2000);
         return new("Solution Library 4.2");
     }
+    
+    public override string? Answer_2 => null;
 }

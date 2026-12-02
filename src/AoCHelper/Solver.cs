@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using Spectre.Console;
 
@@ -257,7 +258,7 @@ public static class Solver
     {
         return assemblies.SelectMany(a => a.GetTypes())
             .Where(type => typeof(BaseProblem).IsAssignableFrom(type) && !type.IsInterface && !type.IsAbstract)
-            .OrderBy(t => t.FullName);
+            .OrderBy(t => t.FullName, StringComparer.Ordinal);
     }
 
     private static SolverConfiguration PopulateConfiguration(Action<SolverConfiguration>? options)
@@ -289,18 +290,18 @@ public static class Solver
 
         if (configuration.ShowConstructorElapsedTime)
         {
-            RenderRow(table, problemTitle, $"{problem.GetType().Name}()", "-----------", constructorElapsedTime, configuration);
+            RenderRow(table, problemTitle, $"{problem.GetType().Name}()", "-----------", constructorElapsedTime, null, configuration);
         }
 
-        (string solution1, double elapsedMillisecondsPart1) = await SolvePart(isPart1: true, problem);
-        RenderRow(table, problemTitle, "Part 1", solution1, elapsedMillisecondsPart1, configuration);
+        (string solution1, double elapsedMillisecondsPart1, bool? correct1) = await SolvePart(isPart1: true, problem, configuration.TestHowManyTimes);
+        RenderRow(table, problemTitle, "Part 1", solution1, elapsedMillisecondsPart1, correct1, configuration);
 
-        (string solution2, double elapsedMillisecondsPart2) = await SolvePart(isPart1: false, problem);
-        RenderRow(table, problemTitle, "Part 2", solution2, elapsedMillisecondsPart2, configuration);
+        (string solution2, double elapsedMillisecondsPart2, bool? correct2) = await SolvePart(isPart1: false, problem, configuration.TestHowManyTimes);
+        RenderRow(table, problemTitle, "Part 2", solution2, elapsedMillisecondsPart2, correct2, configuration);
 
         if (configuration.ShowTotalElapsedTimePerDay)
         {
-            RenderRow(table, problemTitle, "[bold]Total[/]", "-----------", constructorElapsedTime + elapsedMillisecondsPart1 + elapsedMillisecondsPart2, configuration);
+            RenderRow(table, problemTitle, "[bold]Total[/]", "-----------", constructorElapsedTime + elapsedMillisecondsPart1 + elapsedMillisecondsPart2, null, configuration);
         }
 
         table.AddEmptyRow();
@@ -312,16 +313,16 @@ public static class Solver
     {
         var problemTitle = problemType.Name;
 
-        RenderRow(table, problemTitle, $"{problemTitle}()", exceptionString ?? "Unhandled exception during constructor", constructorElapsedTime, configuration);
+        RenderRow(table, problemTitle, $"{problemTitle}()", exceptionString ?? "Unhandled exception during constructor", constructorElapsedTime, null, configuration);
 
         const double elapsedMillisecondsPart1 = 0;
         const double elapsedMillisecondsPart2 = 0;
-        RenderRow(table, problemTitle, "Part 1", "-----------", elapsedMillisecondsPart1, configuration);
-        RenderRow(table, problemTitle, "Part 2", "-----------", elapsedMillisecondsPart2, configuration);
+        RenderRow(table, problemTitle, "Part 1", "-----------", elapsedMillisecondsPart1, null, configuration);
+        RenderRow(table, problemTitle, "Part 2", "-----------", elapsedMillisecondsPart2, null, configuration);
 
         if (configuration.ShowTotalElapsedTimePerDay)
         {
-            RenderRow(table, problemTitle, "[bold]Total[/]", "-----------", constructorElapsedTime + elapsedMillisecondsPart1 + elapsedMillisecondsPart2, configuration);
+            RenderRow(table, problemTitle, "[bold]Total[/]", "-----------", constructorElapsedTime + elapsedMillisecondsPart1 + elapsedMillisecondsPart2, null, configuration);
         }
 
         table.AddEmptyRow();
@@ -329,36 +330,100 @@ public static class Solver
         return new ElapsedTime(constructorElapsedTime, elapsedMillisecondsPart1, elapsedMillisecondsPart2);
     }
 
-    private static async Task<(string solution, double elapsedTime)> SolvePart(bool isPart1, BaseProblem problem)
+    private static async Task<(string solution, double elapsedTime, bool? correct)> SolvePart(bool isPart1, BaseProblem problem, uint numIterations)
     {
+        if (numIterations == 0) {
+            numIterations = 1;
+        }
+        
         Stopwatch stopwatch = new();
-        var solution = string.Empty;
+        string solution = "ERROR: solver was never run!";
+        
+        bool? correct = null;
+        
+        var tools = problemProvider(problem, isPart1);
+        
+        double totalTime = 0;
+        
+        if (tools.foundSolution != null) {
+            try {
+                stopwatch.Start();
+                correct = await tools.solve() == tools.foundSolution;
+            }
+            catch (NotImplementedException) {
+                solution = "[[Not implemented]]";
+                
+                return (solution, totalTime, correct);
+                
+            }
+            catch (Exception e) {
+                solution = e.Message + Environment.NewLine + e.StackTrace;
+                return (solution, totalTime, correct);
+            }
+            finally {
+                stopwatch.Stop();
+                
+            }
+        }
+        
+        totalTime = 0;
+        
+        uint actualIterations = 0;
+        
+        for (int i = 0; i < numIterations; i++) {
+            tools = problemProvider(problem, isPart1);
+            
+            try {
+                stopwatch.Reset();
+                stopwatch.Start();
+                actualIterations++;
+                solution = await tools.solve();
+            }
+            catch (NotImplementedException) {
+                solution = "[[Not implemented]]";
+                i = (int)numIterations;
+            }
+            catch (Exception e) {
+                solution = e.Message + Environment.NewLine + e.StackTrace;
+                i = (int)numIterations;
+            }
+            finally {
+                stopwatch.Stop();
+                totalTime += CalculateElapsedMilliseconds(stopwatch);
+                
+            }
+        }
+        
+        double time = totalTime / actualIterations;
+        
 
-        try
-        {
+        return (solution, totalTime/actualIterations, correct);
+    }
+    
+    /// <summary>
+    /// Creates a fresh BaseProblem instance to allow us to confidently run the solution multiple
+    /// times to get a more accurate average.
+    /// </summary>
+    /// <param name="problem">an instance of the object to be duplicated.</param>
+    /// <param name="isPart1">Weather we are doing part 1 or part 2</param>
+    /// <returns>The correct solver and the found solution </returns>
+    /// <exception cref="UnreachableException"></exception>
+    private static (Func<ValueTask<string>> solve, string? foundSolution) problemProvider(BaseProblem problem, bool isPart1) {
+        if (Activator.CreateInstance(problem.GetType()) is BaseProblem newProblem) {
             Func<ValueTask<string>> solve = isPart1
-                ? problem.Solve_1
-                : problem.Solve_2;
-
-            stopwatch.Start();
-            solution = await solve();
+                ? newProblem.Solve_1
+                : newProblem.Solve_2;
+            
+            string? foundSolution = isPart1
+                ? newProblem.Answer_1
+                : newProblem.Answer_2;
+            
+            return (solve, foundSolution);
         }
-        catch (NotImplementedException)
-        {
-            solution = "[[Not implemented]]";
-        }
-        catch (Exception e)
-        {
-            solution = e.Message + Environment.NewLine + e.StackTrace;
-        }
-        finally
-        {
-            stopwatch.Stop();
-        }
-
-        var elapsedMilliseconds = CalculateElapsedMilliseconds(stopwatch);
-
-        return (solution, elapsedMilliseconds);
+        
+        throw new InvalidOperationException(
+            "pulled a type from an object and got an object that is not an instance of that type."
+        );
     }
 
     /// <summary>
@@ -385,9 +450,9 @@ public static class Solver
             }
             : elapsedMilliseconds switch
             {
-                < 1 => $"{elapsedMilliseconds.ToString(customFormatSpecifier)} ms",
-                < 1_000 => $"{elapsedMilliseconds.ToString(customFormatSpecifier)} ms",
-                < 60_000 => $"{(0.001 * elapsedMilliseconds).ToString(customFormatSpecifier)} s",
+                < 1 => $"{elapsedMilliseconds.ToString(customFormatSpecifier, CultureInfo.InvariantCulture)} ms",
+                < 1_000 => $"{elapsedMilliseconds.ToString(customFormatSpecifier, CultureInfo.InvariantCulture)} ms",
+                < 60_000 => $"{(0.001 * elapsedMilliseconds).ToString(customFormatSpecifier, CultureInfo.InvariantCulture)} s",
                 _ => $"{elapsedMilliseconds / 60_000} min {(0.001 * (elapsedMilliseconds % 60_000)).ToString(customFormatSpecifier)} s",
             };
 
@@ -424,11 +489,19 @@ public static class Solver
             .BorderColor(Color.Grey);
     }
 
-    private static void RenderRow(Table table, string problemTitle, string part, string solution, double elapsedMilliseconds, SolverConfiguration configuration)
+    private static void RenderRow(Table table, string problemTitle, string part, string solution, double elapsedMilliseconds, bool? correct, SolverConfiguration configuration)
     {
         var formattedTime = FormatTime(elapsedMilliseconds, configuration);
+        
+        string escapedSolution = solution.EscapeMarkup();
+        
+        if (correct != null) {
+            escapedSolution += (bool)correct
+                ? "[green]✓[/]"
+                : "[red]✗[/]";
+        }
 
-        table.AddRow(problemTitle, part, solution.EscapeMarkup(), formattedTime);
+        table.AddRow(problemTitle, part, escapedSolution, formattedTime);
     }
 
     private static void RenderOverallResultsPanel(List<ElapsedTime> totalElapsedTime, SolverConfiguration configuration)

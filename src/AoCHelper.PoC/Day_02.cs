@@ -15,10 +15,14 @@ public class Day_02 : BaseDay
         Thread.Sleep(1);
         return new("Solution 2.1");
     }
-
+    
+    public override string? Answer_1 => null;
+    
     public override ValueTask<string> Solve_2()
     {
         Thread.Sleep(11);
         return new("Solution 2.2");
     }
+    
+    public override string? Answer_2 => null;
 }

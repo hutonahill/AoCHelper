@@ -18,7 +18,9 @@ public class ModifyInputFilePathTests
     class Day_99 : CustomInputPathBaseDay
     {
         public override ValueTask<string> Solve_1() => new($"Custom file path: {InputFilePath}");
+        public override string? Answer_1 => null;
         public override ValueTask<string> Solve_2() => new($"No longer useful InputFileDirPath: {InputFileDirPath}");
+        public override string? Answer_2 => null;
     }
 
     [TestCase(typeof(Day_99), "TestInputs/Day_1234.txt", "Custom file path: TestInputs/Day_1234.txt", "No longer useful InputFileDirPath: Inputs")]

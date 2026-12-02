@@ -14,9 +14,13 @@ public class LibraryDay11 : BaseLibraryDay
     {
         return new("Solution Library 1.1");
     }
-
+    
+    public override string? Answer_1 => null;
+    
     public override ValueTask<string> Solve_2()
     {
         return new("Solution Library 1.2");
     }
+    
+    public override string? Answer_2 => null;
 }

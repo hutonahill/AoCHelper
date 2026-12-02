@@ -26,8 +26,10 @@ namespace AoCHelper.Test
         internal abstract class ProblemFixture : BaseProblem
         {
             public override ValueTask<string> Solve_1() => Solve();
+            public override string? Answer_1 => null;
 
             public override ValueTask<string> Solve_2() => Solve();
+            public override string? Answer_2 => null;
 
             private ValueTask<string> Solve()
             {
@@ -49,6 +51,8 @@ namespace AoCHelper.Test
                 throw new Exception();
             }
         }
+        
+        private const uint NumIterations = 10;
 
         [Fact]
         public async Task Solve()
@@ -89,14 +93,19 @@ namespace AoCHelper.Test
         public async Task SolveLast()
         {
             var sp = Stopwatch.StartNew();
-            await Solver.SolveLast(opt => opt.ProblemAssemblies = [Assembly.GetAssembly(typeof(RandomProblem))!, .. opt.ProblemAssemblies]);
+            await Solver.SolveLast(opt => {
+                opt.ProblemAssemblies = [Assembly.GetAssembly(typeof(RandomProblem))!, .. opt.ProblemAssemblies];
+                opt.TestHowManyTimes = NumIterations;
+            });
             sp.Stop();
 
-            Assert.True(sp.ElapsedMilliseconds > 10_000);
+            Assert.True(sp.ElapsedMilliseconds > 10_000L * NumIterations);
 
             sp.Restart();
             // AoCHelper isn't actually solving anything here, since Assembly.GetEntryAssembly() returns xunit assembly
-            await Solver.SolveLast(_ => { });
+            await Solver.SolveLast(opt => {
+                opt.TestHowManyTimes = NumIterations;
+            });
             sp.Stop();
 
             Assert.True(sp.ElapsedMilliseconds < 1_000);
@@ -106,14 +115,17 @@ namespace AoCHelper.Test
         public async Task SolveAll()
         {
             var sp = Stopwatch.StartNew();
-            await Solver.SolveAll(opt => opt.ProblemAssemblies = [Assembly.GetAssembly(typeof(RandomProblem))!, .. opt.ProblemAssemblies]);
+            await Solver.SolveAll(opt => {
+                opt.ProblemAssemblies = [Assembly.GetAssembly(typeof(RandomProblem))!, .. opt.ProblemAssemblies];
+                opt.TestHowManyTimes = NumIterations;
+            });
             sp.Stop();
 
-            Assert.True(sp.ElapsedMilliseconds > 14_000);
+            Assert.True(sp.ElapsedMilliseconds > 14_000L * NumIterations);
 
             sp.Restart();
             // AoCHelper isn't actually solving anything here, since Assembly.GetEntryAssembly() returns xunit assembly
-            await Solver.SolveAll(_ => { });
+            await Solver.SolveAll(opt => opt.TestHowManyTimes = NumIterations);
 
             sp.Stop();
 
@@ -137,7 +149,7 @@ namespace AoCHelper.Test
         [Fact]
         public void LoadAllProblems_OrderedByFullName()
         {
-            var orderedTypes = Solver.LoadAllProblems([Assembly.GetExecutingAssembly()]).OrderBy(t => t.FullName);
+            var orderedTypes = Solver.LoadAllProblems([Assembly.GetExecutingAssembly()]).OrderBy(t => t.FullName, StringComparer.Ordinal);
             var types = Solver.LoadAllProblems([Assembly.GetExecutingAssembly()]);
 
             foreach (var (First, Second) in orderedTypes.Zip(types))

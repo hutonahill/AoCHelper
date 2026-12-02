@@ -19,10 +19,14 @@ internal class RandomProblem : BaseProblem
     {
         return new("Solution Random.1");
     }
-
+    
+    public override string? Answer_1 => null;
+    
     public override ValueTask<string> Solve_2()
     {
         Thread.Sleep(10_000);
         return new("Solution Random.2");
     }
+    
+    public override string? Answer_2 => null;
 }

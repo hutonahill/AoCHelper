@@ -10,8 +10,10 @@ public class OverrideInputFilePathTests
         protected override string InputFileExtension => nameof(OverrideInputFilePathTests);
 
         public override ValueTask<string> Solve_1() => Solve();
+        public override string? Answer_1 => null;
 
         public override ValueTask<string> Solve_2() => Solve();
+        public override string? Answer_2 => null;
 
         private ValueTask<string> Solve()
         {

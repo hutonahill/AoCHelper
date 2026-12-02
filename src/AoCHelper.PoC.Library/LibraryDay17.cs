@@ -6,9 +6,13 @@ public class LibraryDay17 : BaseLibraryDay
     {
         return new("Solution Library 7.1");
     }
-
+    
+    public override string? Answer_1 => null;
+    
     public override ValueTask<string> Solve_2()
     {
         throw new SolvingException("Exception in Library 7 part 2");
     }
+    
+    public override string? Answer_2 => null;
 }

@@ -47,8 +47,36 @@ public abstract class BaseProblem
             return Path.Combine(InputFileDirPath, $"{index}.{InputFileExtension.TrimStart('.')}");
         }
     }
-
+    
+    /// <summary>
+    /// Put your solution for Problem One here.
+    /// </summary>
+    /// <returns>The answer for Problem 1</returns>
     public abstract ValueTask<string> Solve_1();
-
+    
+    /// <summary>
+    /// This value should default to null.
+    /// 
+    /// <br/>
+    /// 
+    /// Once you find a solution to Problem 1, put it here so you can optimize
+    /// without worrying your solution changed your answer.
+    /// </summary>
+    public abstract string? Answer_1 { get; }
+    
+    /// <summary>
+    /// Put your solution for
+    /// </summary>
+    /// <returns></returns>
     public abstract ValueTask<string> Solve_2();
+    
+    /// <summary>
+    /// This value should default to null.
+    /// 
+    /// <br/>
+    /// 
+    /// Once you find a solution to Problem 2, put it here so you can optimize
+    /// without worrying your solution has changed your answer.
+    /// </summary>
+    public abstract string? Answer_2 { get; }
 }

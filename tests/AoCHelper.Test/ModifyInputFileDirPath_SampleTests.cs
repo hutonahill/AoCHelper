@@ -18,7 +18,9 @@ public class ModifyInputFileDirPathTests
     class Day_99 : CustomDirBaseDay
     {
         public override ValueTask<string> Solve_1() => new($"Custom file path: {InputFilePath}");
+        public override string? Answer_1 => null;
         public override ValueTask<string> Solve_2() => new($"Custom dir path: {InputFileDirPath}");
+        public override string? Answer_2 => null;
     }
 
     [TestCase(typeof(Day_99), "CustomInputDir/", "Custom file path: CustomInputDir/99.txt", "Custom dir path: CustomInputDir/")]

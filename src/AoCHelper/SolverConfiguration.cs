@@ -39,6 +39,12 @@ public class SolverConfiguration
     /// Defaults to the entry assembly: [Assembly.GetEntryAssembly()!]
     /// </summary>
     public List<Assembly> ProblemAssemblies { get; set; }
+    
+    /// <summary>
+    /// How many times should your solution be run to find the average execution time?
+    /// Defaults to 100.
+    /// </summary>
+    public uint TestHowManyTimes { get; set; } = 100;
 
     /// <summary>
     /// Represents vertical overflow.

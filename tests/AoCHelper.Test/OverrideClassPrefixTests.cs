@@ -10,8 +10,16 @@ public class OverrideClassPrefixTests
         protected override string ClassPrefix => nameof(GreatName);
     }
 
-    private class GreatName01 : GreatName { public override ValueTask<string> Solve_1() => new(""); public override ValueTask<string> Solve_2() => new(""); }
-    private class GreatName_01 : GreatName { public override ValueTask<string> Solve_1() => new(""); public override ValueTask<string> Solve_2() => new(""); }
+    private class GreatName01 : GreatName { public override ValueTask<string> Solve_1() => new("");
+        public override string? Answer_1 => null;
+        public override ValueTask<string> Solve_2() => new("");
+        public override string? Answer_2 => null;
+    }
+    private class GreatName_01 : GreatName { public override ValueTask<string> Solve_1() => new("");
+        public override string? Answer_1 => null;
+        public override ValueTask<string> Solve_2() => new("");
+        public override string? Answer_2 => null;
+    }
 
     [Fact]
     public async Task OverrideClassPrefix()
@@ -20,8 +28,16 @@ public class OverrideClassPrefixTests
         await Solver.Solve<GreatName_01>();
     }
 
-    private class Day11 : BaseDay { public override ValueTask<string> Solve_1() => new(""); public override ValueTask<string> Solve_2() => new(""); }
-    private class Day_11 : BaseDay { public override ValueTask<string> Solve_1() => new(""); public override ValueTask<string> Solve_2() => new(""); }
+    private class Day11 : BaseDay { public override ValueTask<string> Solve_1() => new("");
+        public override string? Answer_1 => null;
+        public override ValueTask<string> Solve_2() => new("");
+        public override string? Answer_2 => null;
+    }
+    private class Day_11 : BaseDay { public override ValueTask<string> Solve_1() => new("");
+        public override string? Answer_1 => null;
+        public override ValueTask<string> Solve_2() => new("");
+        public override string? Answer_2 => null;
+    }
 
     [Fact]
     public async Task BaseDay()
